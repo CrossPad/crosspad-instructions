@@ -1,6 +1,7 @@
 #if USE_LVGL
 
 #include "crosspad/app/AppRegistrar.hpp"
+#include "crosspad-gui/design/cp_scale.h"
 #include "crosspad-gui/platform/IGuiPlatform.h"
 #include "crosspad-gui/components/markdown_view.h"
 #include "crosspad-gui/styles/styles.h"
@@ -109,8 +110,8 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
 #endif
 
     lv_obj_t* container = lv_obj_create(parent);
-    lv_obj_set_size(container, lv_obj_get_content_width(parent),
-                    lv_obj_get_content_height(parent));
+    lv_obj_set_size(container, CP_S(cp_unscale(lv_obj_get_content_width(parent))),
+                    CP_S(cp_unscale(lv_obj_get_content_height(parent))));
     lv_obj_set_style_bg_color(container, lv_color_black(), 0);
     lv_obj_set_style_border_width(container, 0, 0);
     lv_obj_set_style_pad_all(container, 0, 0);
@@ -119,12 +120,12 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
 
     lv_obj_t* content = lv_obj_create(container);
     lv_obj_set_size(content, LV_PCT(100),
-                    lv_obj_get_content_height(parent) - BACK_BAR_H);
+                    CP_S(cp_unscale(lv_obj_get_content_height(parent)) - BACK_BAR_H));
     lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_set_style_bg_color(content, lv_color_black(), 0);
     lv_obj_set_style_border_width(content, 0, 0);
-    lv_obj_set_style_pad_all(content, 8, 0);
-    lv_obj_set_style_pad_row(content, 2, 0);
+    lv_obj_set_style_pad_all(content, CP_S(8), 0);
+    lv_obj_set_style_pad_row(content, CP_S(2), 0);
     lv_obj_set_style_radius(content, 0, 0);
     lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
     lv_obj_add_flag(content, LV_OBJ_FLAG_SCROLLABLE);
@@ -143,8 +144,8 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
 #if defined(ESP_PLATFORM) || defined(ARDUINO)
     // Back button + encoder routing for embedded launcher exit
     lv_obj_t* backBtn = lv_button_create(container);
-    lv_obj_set_size(backBtn, 70, BACK_BAR_H - 4);
-    lv_obj_align(backBtn, LV_ALIGN_BOTTOM_LEFT, 6, -2);
+    lv_obj_set_size(backBtn, CP_S(70), CP_S(BACK_BAR_H - 4));
+    lv_obj_align(backBtn, LV_ALIGN_BOTTOM_LEFT, CP_S(6), CP_S(-2));
     lv_obj_add_style(backBtn, &styleButton, 0);
     lv_obj_add_style(backBtn, &styleButtonPressed, LV_STATE_PRESSED);
     lv_obj_t* backLabel = lv_label_create(backBtn);
