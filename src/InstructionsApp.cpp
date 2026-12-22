@@ -14,16 +14,7 @@
 
 #if !defined(ESP_PLATFORM) && !defined(ARDUINO)
 #include <filesystem>
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#undef ERROR
-#elif defined(__linux__)
-#include <unistd.h>
-#elif defined(__APPLE__)
-#include <mach-o/dyld.h>
-#endif
+#include "pc_stubs/PcExePath.hpp"
 #endif
 
 /* ── Markdown file locator ───────────────────────────────────────────── */
@@ -68,22 +59,9 @@ static std::string findInstructionsFile()
 #if !defined(ESP_PLATFORM) && !defined(ARDUINO)
     // Try exe-relative path (distribution bundle)
     namespace fs = std::filesystem;
-    fs::path exeDir;
-#ifdef _WIN32
-    char buf[MAX_PATH] = {};
-    if (GetModuleFileNameA(NULL, buf, MAX_PATH) > 0)
-        exeDir = fs::path(buf).parent_path();
-#elif defined(__linux__)
-    char buf[4096];
-    ssize_t len = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-    if (len > 0) { buf[len] = '\0'; exeDir = fs::path(buf).parent_path(); }
-#elif defined(__APPLE__)
-    char buf[4096];
-    uint32_t size = sizeof(buf);
-    if (_NSGetExecutablePath(buf, &size) == 0)
-        exeDir = fs::path(buf).parent_path();
-#endif
-    if (!exeDir.empty()) {
+    const std::string exe = pc_exe_path();
+    if (!exe.empty()) {
+        const fs::path exeDir = fs::u8path(exe).parent_path();
         auto p = exeDir / ".." / "docs" / "instructions.md";
         std::error_code ec;
         if (fs::exists(p, ec)) return fs::canonical(p, ec).string();
