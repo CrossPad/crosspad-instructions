@@ -4,6 +4,7 @@
 #include "crosspad-gui/design/cp_scale.h"
 #include "crosspad-gui/platform/IGuiPlatform.h"
 #include "crosspad-gui/components/markdown_view.h"
+#include "crosspad-gui/components/nav_group.h"
 #include "crosspad-gui/styles/styles.h"
 #include "crosspad-gui/app/App.hpp"
 #include "lvgl.h"
@@ -95,9 +96,6 @@ static std::string findInstructionsFile()
 
 /* ── App create / destroy ────────────────────────────────────────────── */
 
-// Owned by this file, not by create(): the group outlives the widgets it holds
-// unless destroy() deletes it, and deleting it later — on the next create —
-// walked a list of freed objects.
 static lv_group_t* s_encoderGroup = nullptr;
 
 static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
@@ -131,6 +129,9 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
     lv_obj_add_flag(content, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scrollbar_mode(content, LV_SCROLLBAR_MODE_AUTO);
 
+    s_encoderGroup = crosspad_gui::nav_group_open();
+    crosspad_gui::nav_add_scroll_area(s_encoderGroup, content);
+
     std::string path = findInstructionsFile();
     if (path.empty()) {
         lv_obj_t* lbl = lv_label_create(content);
@@ -142,7 +143,7 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
     }
 
 #if defined(ESP_PLATFORM) || defined(ARDUINO)
-    // Back button + encoder routing for embedded launcher exit
+    // Back button for embedded launcher exit
     lv_obj_t* backBtn = lv_button_create(container);
     lv_obj_set_size(backBtn, CP_S(70), CP_S(BACK_BAR_H - 4));
     lv_obj_align(backBtn, LV_ALIGN_BOTTOM_LEFT, CP_S(6), CP_S(-2));
@@ -155,15 +156,7 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
         auto* app = static_cast<App*>(lv_event_get_user_data(e));
         if (app) app->destroyAppAsync();
     }, LV_EVENT_CLICKED, a);
-
-    lv_indev_t* nav = crosspad_gui::getGuiPlatform().getNavigationEncoder();
-    if (nav) {
-        if (s_encoderGroup) lv_group_delete(s_encoderGroup);
-        s_encoderGroup = lv_group_create();
-        lv_group_add_obj(s_encoderGroup, backBtn);
-        lv_group_focus_obj(backBtn);
-        lv_indev_set_group(nav, s_encoderGroup);
-    }
+    lv_group_add_obj(s_encoderGroup, backBtn);
 #endif
 
     return container;
@@ -171,12 +164,7 @@ static lv_obj_t* lv_CreateInstructions(lv_obj_t* parent, App* a)
 
 static void lv_DestroyInstructions(lv_obj_t* obj)
 {
-    // Before the widgets go: the group holds pointers to them, and AppBase
-    // restores the launcher's group on the indev right after this returns.
-    if (s_encoderGroup) {
-        lv_group_delete(s_encoderGroup);
-        s_encoderGroup = nullptr;
-    }
+    crosspad_gui::nav_group_close(s_encoderGroup);
     if (obj) lv_obj_delete_async(obj);
 }
 
